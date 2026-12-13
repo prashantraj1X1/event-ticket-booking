@@ -1,5 +1,5 @@
 import jwt from "jsonwebtoken";
-import { Event } from "@prisma/client";
+import { Booking, Event, User } from "@prisma/client";
 import { prisma } from "../../src/db/prisma";
 
 export type EventInput = {
@@ -15,6 +15,20 @@ export type EventInput = {
 export function tokenFor(role: "USER" | "ADMIN"): string {
   return jwt.sign({ role }, process.env.JWT_SECRET as string, {
     subject: `${role.toLowerCase()}-test-user`,
+  });
+}
+
+export function tokenForUser(userId: string): string {
+  return jwt.sign({ role: "USER" }, process.env.JWT_SECRET as string, {
+    subject: userId,
+  });
+}
+
+export async function insertUser(
+  email = "user@example.com",
+): Promise<User> {
+  return prisma.user.create({
+    data: { name: "Test User", email, passwordHash: "test-hash" },
   });
 }
 
@@ -37,5 +51,21 @@ export async function insertEvent(
   const event = eventInput(overrides);
   return prisma.event.create({
     data: { ...event, dateTime: new Date(event.dateTime) },
+  });
+}
+
+export async function insertBooking(
+  userId: string,
+  eventId: string,
+  overrides: Partial<Pick<Booking, "tickets" | "totalPrice" | "status">> = {},
+): Promise<Booking> {
+  return prisma.booking.create({
+    data: {
+      userId,
+      eventId,
+      tickets: 2,
+      totalPrice: 100,
+      ...overrides,
+    },
   });
 }
