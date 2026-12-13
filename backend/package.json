@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "postinstall": "prisma generate --schema prisma/schema.prisma",
-    "dev": "ts-node src/server.ts",
+    "dev": "ts-node --files src/server.ts",
     "build": "tsc",
     "test": "cross-env DATABASE_URL=file:./test.db prisma migrate deploy --schema prisma/schema.prisma && cross-env DATABASE_URL=file:./test.db jest --runInBand",
     "test:coverage": "cross-env DATABASE_URL=file:./test.db prisma migrate deploy --schema prisma/schema.prisma && cross-env DATABASE_URL=file:./test.db jest --runInBand --coverage",
