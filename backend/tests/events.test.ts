@@ -105,7 +105,9 @@ describe("events", () => {
       dateTime: "2031-07-01T10:00:00.000Z",
     });
 
-    const response = await request(app).get("/api/events");
+    const response = await request(app)
+      .get("/api/events")
+      .set("Authorization", `Bearer ${tokenFor("USER")}`);
 
     expect(response.status).toBe(200);
     expect(response.body.map((event: { code: string }) => event.code)).toEqual([
@@ -122,5 +124,11 @@ describe("events", () => {
     expect(found.status).toBe(200);
     expect(found.body.event.id).toBe(event.id);
     expect(missing.status).toBe(404);
+  });
+
+  it("requires authentication to list events", async () => {
+    const response = await request(app).get("/api/events");
+
+    expect(response.status).toBe(401);
   });
 });
