@@ -64,6 +64,17 @@ export const eventService = {
     }
   },
 
+  async addSeats(id: string, seats: number) {
+    try {
+      return await eventRepository.addSeats(id, seats);
+    } catch (error) {
+      if (isPrismaError(error, "P2025")) {
+        throw new AppError(404, "Event not found.");
+      }
+      throw error;
+    }
+  },
+
   search(filters: EventSearchFilters) {
     if (
       filters.minPrice !== undefined &&

@@ -35,6 +35,13 @@ export const eventRepository = {
     return prisma.event.delete({ where: { id } });
   },
 
+  addSeats(id: string, seats: number) {
+    return prisma.event.update({
+      where: { id },
+      data: { seatsAvailable: { increment: seats } },
+    });
+  },
+
   search(filters: EventSearchFilters) {
     const where: Prisma.EventWhereInput = {
       ...(filters.name ? { name: { contains: filters.name } } : {}),
