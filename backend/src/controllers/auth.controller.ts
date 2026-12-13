@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { z } from "zod";
+import { sendInvalidInput } from "./request-helpers";
 import { authService } from "../services/auth.service";
 
 const registerSchema = z.object({
@@ -13,18 +14,11 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-function invalidInput(res: Response, issues: z.ZodIssue[]) {
-  return res.status(400).json({
-    error: "Invalid input.",
-    details: issues.map(({ path, message }) => ({ path, message })),
-  });
-}
-
 export const authController = {
   async register(req: Request, res: Response, next: NextFunction) {
     const parsed = registerSchema.safeParse(req.body);
     if (!parsed.success) {
-      return invalidInput(res, parsed.error.issues);
+      return sendInvalidInput(res, parsed.error.issues);
     }
 
     try {
@@ -38,7 +32,7 @@ export const authController = {
   async login(req: Request, res: Response, next: NextFunction) {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
-      return invalidInput(res, parsed.error.issues);
+      return sendInvalidInput(res, parsed.error.issues);
     }
 
     try {

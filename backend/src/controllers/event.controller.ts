@@ -1,7 +1,12 @@
 import { NextFunction, Request, Response } from "express";
 import { z } from "zod";
-import { AppError } from "../errors/app-error";
+import { bookingService } from "../services/booking.service";
 import { eventService } from "../services/event.service";
+import {
+  getAuthenticatedUserId,
+  getRouteParam,
+  sendInvalidInput,
+} from "./request-helpers";
 
 const eventSchema = z.object({
   code: z.string().trim().min(1),
@@ -11,6 +16,12 @@ const eventSchema = z.object({
   dateTime: z.string().datetime({ offset: true }).transform((value) => new Date(value)),
   price: z.number().finite().nonnegative(),
   seatsAvailable: z.number().int().nonnegative(),
+});
+const addSeatsSchema = z.object({
+  seats: z.number().int().min(1),
+});
+const bookingSchema = z.object({
+  tickets: z.number().int().min(1),
 });
 
 const priceQuerySchema = z
@@ -33,21 +44,6 @@ const searchSchema = z.object({
   minPrice: priceQuerySchema,
   maxPrice: priceQuerySchema,
 });
-
-function sendInvalidInput(res: Response, issues: z.ZodIssue[]) {
-  return res.status(400).json({
-    error: "Invalid input.",
-    details: issues.map(({ path, message }) => ({ path, message })),
-  });
-}
-
-function getEventId(req: Request): string {
-  const id = req.params.id;
-  if (typeof id !== "string") {
-    throw new AppError(400, "Invalid event id.");
-  }
-  return id;
-}
 
 export const eventController = {
   async create(req: Request, res: Response, next: NextFunction) {
@@ -75,7 +71,7 @@ export const eventController = {
 
   async getById(req: Request, res: Response, next: NextFunction) {
     try {
-      const event = await eventService.getById(getEventId(req));
+      const event = await eventService.getById(getRouteParam(req, "id"));
       return res.status(200).json({ event });
     } catch (error) {
       return next(error);
@@ -89,7 +85,10 @@ export const eventController = {
     }
 
     try {
-      const event = await eventService.update(getEventId(req), parsed.data);
+      const event = await eventService.update(
+        getRouteParam(req, "id"),
+        parsed.data,
+      );
       return res.status(200).json({ event });
     } catch (error) {
       return next(error);
@@ -98,8 +97,43 @@ export const eventController = {
 
   async delete(req: Request, res: Response, next: NextFunction) {
     try {
-      await eventService.delete(getEventId(req));
+      await eventService.delete(getRouteParam(req, "id"));
       return res.sendStatus(204);
+    } catch (error) {
+      return next(error);
+    }
+  },
+
+  async addSeats(req: Request, res: Response, next: NextFunction) {
+    const parsed = addSeatsSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return sendInvalidInput(res, parsed.error.issues);
+    }
+
+    try {
+      const event = await eventService.addSeats(
+        getRouteParam(req, "id"),
+        parsed.data.seats,
+      );
+      return res.status(200).json({ event });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
+  async book(req: Request, res: Response, next: NextFunction) {
+    const parsed = bookingSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return sendInvalidInput(res, parsed.error.issues);
+    }
+
+    try {
+      const booking = await bookingService.create(
+        getRouteParam(req, "id"),
+        getAuthenticatedUserId(req),
+        parsed.data.tickets,
+      );
+      return res.status(201).json({ booking });
     } catch (error) {
       return next(error);
     }
