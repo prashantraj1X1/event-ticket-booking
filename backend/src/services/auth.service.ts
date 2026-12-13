@@ -1,10 +1,8 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { AppError } from "../errors/app-error";
-import {
-  isUniqueConstraintError,
-  userRepository,
-} from "../repositories/user.repository";
+import { userRepository } from "../repositories/user.repository";
+import { isPrismaError } from "../utils/prisma-errors";
 
 export type RegisterInput = {
   name: string;
@@ -45,7 +43,7 @@ export const authService = {
       });
       return publicUser(user);
     } catch (error) {
-      if (isUniqueConstraintError(error)) {
+      if (isPrismaError(error, "P2002")) {
         throw new AppError(409, "Email is already registered.");
       }
       throw error;

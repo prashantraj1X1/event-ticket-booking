@@ -1,4 +1,4 @@
-import { Prisma, Role } from "@prisma/client";
+import { Role } from "@prisma/client";
 import { prisma } from "../db/prisma";
 
 export type CreateUserData = {
@@ -26,10 +26,3 @@ export const userRepository = {
     });
   },
 };
-
-export function isUniqueConstraintError(error: unknown): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === "P2002"
-  );
-}
