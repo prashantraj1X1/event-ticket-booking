@@ -1,4 +1,5 @@
 import express from "express";
+import cors from "cors";
 import authRoutes from "./routes/auth.routes";
 import eventRoutes from "./routes/event.routes";
 import bookingRoutes from "./routes/booking.routes";
@@ -6,6 +7,13 @@ import { errorHandler } from "./middleware/error-handler";
 
 const app = express();
 
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      callback(null, origin === "http://localhost:5173");
+    },
+  }),
+);
 app.use(express.json());
 app.get("/api/health", (_req, res) => {
   res.status(200).json({ status: "ok" });
